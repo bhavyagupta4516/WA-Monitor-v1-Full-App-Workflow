@@ -1,0 +1,587 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WA Monitor — Setup</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      background: #f0f4f8;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 40px 44px;
+      max-width: 540px;
+      width: 100%;
+      box-shadow: 0 4px 32px rgba(0,0,0,0.08);
+    }
+    .brand { display: flex; align-items: center; gap: 10px; margin-bottom: 28px; }
+    .brand-icon { width: 36px; height: 36px; background: #25d366; border-radius: 10px;
+      display: flex; align-items: center; justify-content: center; font-size: 20px; }
+    .brand-name { font-size: 18px; font-weight: 700; color: #1a1a2e; }
+
+    .progress { display: flex; align-items: center; gap: 0; margin-bottom: 32px; }
+    .progress-step { display: flex; flex-direction: column; align-items: center; flex: 1; }
+    .progress-dot {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 2px solid #e0e0e0; background: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 12px; font-weight: 700; color: #999;
+      position: relative; z-index: 1;
+    }
+    .progress-dot.active { border-color: #25d366; background: #25d366; color: #fff; }
+    .progress-dot.done { border-color: #128c7e; background: #128c7e; color: #fff; }
+    .progress-line {
+      flex: 1; height: 2px; background: #e0e0e0;
+      margin: 0 -1px; position: relative; top: -14px;
+    }
+    .progress-line.done { background: #128c7e; }
+    .progress-label { font-size: 10px; color: #999; margin-top: 4px; white-space: nowrap; }
+    .progress-label.active { color: #25d366; font-weight: 600; }
+    .progress-label.done { color: #128c7e; }
+
+    h1 { font-size: 22px; font-weight: 700; color: #1a1a2e; margin-bottom: 6px; }
+    .subtitle { font-size: 14px; color: #666; margin-bottom: 24px; line-height: 1.5; }
+
+    label { display: block; font-size: 13px; font-weight: 600; color: #444; margin-bottom: 5px; margin-top: 18px; }
+    .hint { font-size: 12px; color: #888; font-weight: 400; margin-top: 3px; }
+    input[type=text], input[type=email], input[type=tel] {
+      width: 100%; padding: 11px 14px;
+      border: 1.5px solid #e0e0e0; border-radius: 9px;
+      font-size: 14px; outline: none; transition: border-color 0.2s;
+    }
+    input:focus { border-color: #25d366; box-shadow: 0 0 0 3px rgba(37,211,102,0.12); }
+    .optional { font-weight: 400; color: #aaa; font-size: 11px; }
+
+    .btn {
+      display: flex; align-items: center; justify-content: center; gap: 8px;
+      width: 100%; padding: 13px;
+      background: #25d366; color: #fff;
+      border: none; border-radius: 10px;
+      font-size: 15px; font-weight: 700; cursor: pointer;
+      margin-top: 28px; transition: background 0.2s;
+    }
+    .btn:hover { background: #1fba59; }
+    .btn:disabled { background: #ccc; cursor: not-allowed; }
+    .btn-outline { background: #fff; color: #25d366; border: 2px solid #25d366; }
+    .btn-outline:hover { background: #f0fff6; }
+
+    .spinner {
+      width: 18px; height: 18px;
+      border: 2.5px solid rgba(255,255,255,0.4);
+      border-top-color: #fff; border-radius: 50%;
+      animation: spin 0.65s linear infinite;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* QR step */
+    .qr-box {
+      background: #f9f9f9; border: 1.5px dashed #ddd;
+      border-radius: 12px; padding: 28px;
+      display: flex; flex-direction: column; align-items: center; gap: 14px;
+      min-height: 240px; justify-content: center;
+    }
+    .qr-box img { width: 200px; height: 200px; border-radius: 8px; }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 6px 14px; border-radius: 20px;
+      font-size: 13px; font-weight: 600;
+    }
+    .pill-loading { background: #f0f0f0; color: #666; }
+    .pill-waiting { background: #fff3cd; color: #856404; }
+    .pill-connected { background: #d4edda; color: #155724; }
+    .pill-error { background: #f8d7da; color: #721c24; }
+    .pulse { display: inline-block; animation: pulse 1.2s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Group list */
+    .search-box {
+      width: 100%; padding: 9px 14px;
+      border: 1.5px solid #e0e0e0; border-radius: 9px;
+      font-size: 14px; outline: none; margin-bottom: 8px;
+    }
+    .search-box:focus { border-color: #25d366; }
+    .group-list {
+      border: 1.5px solid #e8e8e8; border-radius: 10px;
+      max-height: 260px; overflow-y: auto;
+    }
+    .group-item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 11px 16px; cursor: pointer;
+      border-bottom: 1px solid #f5f5f5; transition: background 0.1s;
+    }
+    .group-item:last-child { border-bottom: none; }
+    .group-item:hover { background: #f9fff9; }
+    .group-item input { width: 16px; height: 16px; accent-color: #25d366; cursor: pointer; }
+    .group-item-name { font-size: 14px; color: #333; flex: 1; }
+    .group-count { font-size: 12px; color: #25d366; font-weight: 600; margin-top: 6px; }
+    .group-empty { padding: 24px; text-align: center; color: #888; font-size: 14px; }
+
+    /* Role picker */
+    .role-picker { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+    .role-option {
+      display: flex; align-items: flex-start; gap: 12px;
+      padding: 13px 16px; border: 1.5px solid #e0e0e0; border-radius: 10px;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .role-option:has(input:checked) { border-color: #25d366; background: #f0fff6; }
+    .role-option input[type=radio] { margin-top: 2px; accent-color: #25d366; flex-shrink: 0; }
+    .role-label { display: flex; flex-direction: column; gap: 2px; }
+    .role-title { font-size: 14px; font-weight: 600; color: #1a1a2e; }
+    .role-desc { font-size: 12px; color: #888; }
+
+    /* Reportee rows */
+    .reportee-row {
+      display: flex; gap: 8px; align-items: center; margin-bottom: 8px;
+    }
+    .reportee-row input { flex: 1; padding: 10px 12px; border: 1.5px solid #e0e0e0;
+      border-radius: 8px; font-size: 13px; outline: none; }
+    .reportee-row input:focus { border-color: #25d366; }
+    .btn-remove-reportee {
+      width: 30px; height: 30px; border: none; border-radius: 50%; background: #f5f5f5;
+      color: #888; font-size: 16px; cursor: pointer; flex-shrink: 0;
+      display: flex; align-items: center; justify-content: center; line-height: 1;
+    }
+    .btn-remove-reportee:hover { background: #fde8e8; color: #c62828; }
+    .btn-add-reportee {
+      background: none; border: 1.5px dashed #25d366; color: #25d366;
+      border-radius: 8px; padding: 9px 16px; font-size: 13px; font-weight: 600;
+      cursor: pointer; width: 100%; margin-top: 4px; transition: background 0.15s;
+    }
+    .btn-add-reportee:hover { background: #f0fff6; }
+
+    /* Success step */
+    .success-wrap { text-align: center; padding: 8px 0; }
+    .success-icon { font-size: 52px; margin-bottom: 12px; }
+
+    /* SLA picker */
+    .sla-opt {
+      padding: 9px 18px; border: 1.5px solid #e0e0e0; border-radius: 8px;
+      background: #fff; font-size: 13px; font-weight: 600; color: #555;
+      cursor: pointer; transition: all 0.15s;
+    }
+    .sla-opt:hover { border-color: #25d366; color: #25d366; }
+    .sla-opt.sla-selected { border-color: #25d366; background: #f0fff6; color: #1a8a45; }
+
+    /* Steps show/hide */
+    .step { display: none; }
+    .step.active { display: block; }
+  </style>
+</head>
+<body>
+<div class="card">
+  <div class="brand">
+    <div class="brand-icon">💬</div>
+    <div class="brand-name">WA Monitor</div>
+  </div>
+
+  <!-- Progress bar -->
+  <div class="progress">
+    <div class="progress-step">
+      <div class="progress-dot active" id="pd1">1</div>
+      <div class="progress-label active" id="pl1">Details</div>
+    </div>
+    <div class="progress-line" id="line1"></div>
+    <div class="progress-step">
+      <div class="progress-dot" id="pd2">2</div>
+      <div class="progress-label" id="pl2">Connect</div>
+    </div>
+    <div class="progress-line" id="line2"></div>
+    <div class="progress-step">
+      <div class="progress-dot" id="pd3">3</div>
+      <div class="progress-label" id="pl3">Groups</div>
+    </div>
+    <div class="progress-line" id="line3"></div>
+    <div class="progress-step">
+      <div class="progress-dot" id="pd4">4</div>
+      <div class="progress-label" id="pl4">Alerts</div>
+    </div>
+    <div class="progress-line" id="line4"></div>
+    <div class="progress-step">
+      <div class="progress-dot" id="pd5">5</div>
+      <div class="progress-label" id="pl5">Done</div>
+    </div>
+  </div>
+
+  <!-- Step 1: Your Details -->
+  <div class="step active" id="step1">
+    <h1>Set up WA Monitor</h1>
+    <p class="subtitle">Enter your details. This takes about 2 minutes and only needs to be done once.</p>
+
+    <label>Full Name</label>
+    <input type="text" id="name" placeholder="Riya Sharma" autocomplete="name" />
+
+    <label>Work Email</label>
+    <input type="email" id="email" placeholder="riya@limechat.ai" autocomplete="email" />
+
+    <label>
+      WhatsApp Phone Number
+      <div class="hint">Include country code, no spaces or dashes — e.g. 919876543210</div>
+    </label>
+    <input type="tel" id="phone" placeholder="919876543210" />
+
+    <button class="btn" id="btn-register" onclick="submitDetails()">
+      Continue <span>→</span>
+    </button>
+    <div id="step1-error" style="color:#d32f2f;font-size:13px;margin-top:10px;"></div>
+  </div>
+
+  <!-- Step 2: Scan QR -->
+  <div class="step" id="step2">
+    <h1>Connect WhatsApp</h1>
+    <p class="subtitle">
+      On your phone: open WhatsApp → tap <strong>⋮</strong> (Android) or <strong>Settings</strong> (iPhone) → <strong>Linked Devices</strong> → <strong>Link a Device</strong> → scan the code below.
+    </p>
+
+    <div class="qr-box" id="qr-box">
+      <div class="status-pill pill-loading">
+        <span class="pulse">⏳</span> Loading QR code...
+      </div>
+    </div>
+    <p style="font-size:12px;color:#888;text-align:center;margin-top:10px;">
+      QR expires every 60 seconds — it refreshes automatically.
+    </p>
+  </div>
+
+  <!-- Step 3: Select Groups -->
+  <div class="step" id="step3">
+    <h1>Select Groups to Monitor</h1>
+    <p class="subtitle">Choose the WhatsApp groups where your clients message you. You can add more later.</p>
+
+    <input type="text" class="search-box" id="group-search" placeholder="Search groups..." oninput="filterGroups()" />
+    <div class="group-list" id="group-list">
+      <div class="group-empty">Loading your groups...</div>
+    </div>
+    <div class="group-count" id="group-count"></div>
+
+    <button class="btn" onclick="saveGroups()">Save & Continue →</button>
+    <div id="step3-error" style="color:#d32f2f;font-size:13px;margin-top:10px;"></div>
+  </div>
+
+  <!-- Step 4: Slack Alerts -->
+  <div class="step" id="step4">
+    <h1>Alert Settings</h1>
+    <p class="subtitle">Where should we send Slack alerts for SLA breaches and urgent messages?</p>
+
+    <label>
+      Your Slack Member ID
+      <div class="hint">In Slack: click your name → Profile → ⋮ menu → "Copy member ID". Starts with U…</div>
+    </label>
+    <input type="text" id="slack-id" placeholder="U0123456789" />
+
+    <label style="margin-top:22px;">Your Role</label>
+    <div class="role-picker">
+      <label class="role-option" id="role-csm-wrap">
+        <input type="radio" name="role" value="csm" checked onchange="updateRoleUI()" />
+        <span class="role-label">
+          <span class="role-title">CSM / Account Manager</span>
+          <span class="role-desc">I manage client accounts and report to a team lead</span>
+        </span>
+      </label>
+      <label class="role-option" id="role-mgr-wrap">
+        <input type="radio" name="role" value="manager" onchange="updateRoleUI()" />
+        <span class="role-label">
+          <span class="role-title">Team Lead / Manager</span>
+          <span class="role-desc">I oversee a team of CSMs</span>
+        </span>
+      </label>
+    </div>
+
+    <!-- CSM fields: show when role = csm -->
+    <div id="csm-fields">
+      <label>Manager / Senior Slack Member ID <span class="optional">(optional)</span>
+        <div class="hint">They'll be CC'd on escalations and SLA breaches.</div>
+      </label>
+      <input type="text" id="manager-slack-id" placeholder="U0987654321" />
+
+      <label>Manager's Name <span class="optional">(optional)</span></label>
+      <input type="text" id="manager-name" placeholder="Sanjay Mehta" />
+    </div>
+
+    <!-- Manager fields: show when role = manager -->
+    <div id="manager-fields" style="display:none;">
+      <label style="margin-top:4px;">Your Reportees
+        <div class="hint">Add the CSMs in your team. You'll be CC'd on their alerts.</div>
+      </label>
+      <div id="reportees-list"></div>
+      <button type="button" class="btn-add-reportee" onclick="addReporteeRow()">+ Add Team Member</button>
+    </div>
+
+    <label style="margin-top:22px;">
+      SLA Response Window
+      <div class="hint">How long before we alert you that a client message is unanswered?</div>
+    </label>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:6px;" id="sla-picker">
+      <button type="button" class="sla-opt" data-val="30" onclick="selectSLA(this)">30 min</button>
+      <button type="button" class="sla-opt sla-selected" data-val="60" onclick="selectSLA(this)">1 hour</button>
+      <button type="button" class="sla-opt" data-val="120" onclick="selectSLA(this)">2 hours</button>
+      <button type="button" class="sla-opt" data-val="240" onclick="selectSLA(this)">4 hours</button>
+    </div>
+
+    <button class="btn" onclick="completeSetup()">Finish Setup →</button>
+    <div id="step4-error" style="color:#d32f2f;font-size:13px;margin-top:10px;"></div>
+  </div>
+
+  <!-- Step 5: Done -->
+  <div class="step" id="step5">
+    <div class="success-wrap">
+      <div class="success-icon">🎉</div>
+      <h1>You're all set!</h1>
+      <p class="subtitle" style="margin-top:8px;">
+        WA Monitor is now watching your groups. You'll get Slack DMs for SLA breaches, urgent messages, and daily briefings.
+      </p>
+      <a id="dashboard-link" href="/dashboard" class="btn" style="text-decoration:none; margin-top:24px;">
+        Go to Dashboard →
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  let csmId = null;
+  let sessionName = null;
+  let qrInterval = null;
+  let allGroups = [];
+
+  // ── Step navigation ────────────────────────────────────────────────────────
+
+  function goTo(n) {
+    document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+    document.getElementById('step' + n).classList.add('active');
+    for (let i = 1; i <= 5; i++) {
+      const dot = document.getElementById('pd' + i);
+      const lbl = document.getElementById('pl' + i);
+      if (i < n)       { dot.className = 'progress-dot done'; lbl.className = 'progress-label done'; }
+      else if (i === n) { dot.className = 'progress-dot active'; lbl.className = 'progress-label active'; }
+      else              { dot.className = 'progress-dot'; lbl.className = 'progress-label'; }
+    }
+    for (let i = 1; i <= 4; i++) {
+      const line = document.getElementById('line' + i);
+      line.className = i < n ? 'progress-line done' : 'progress-line';
+    }
+  }
+
+  // ── Step 1: Register ────────────────────────────────────────────────────────
+
+  async function submitDetails() {
+    const name  = document.getElementById('name').value.trim();
+    const email = document.getElementById('email').value.trim();
+    const phone = document.getElementById('phone').value.trim();
+    const errEl = document.getElementById('step1-error');
+    errEl.textContent = '';
+
+    if (!name || !email || !phone) {
+      errEl.textContent = 'Please fill in all three fields.';
+      return;
+    }
+    if (!/^\d{10,15}$/.test(phone)) {
+      errEl.textContent = 'Phone must be digits only with country code, e.g. 919876543210';
+      return;
+    }
+
+    const btn = document.getElementById('btn-register');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span> Setting up…';
+
+    try {
+      const res = await fetch('/api/onboard/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, phone })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Registration failed');
+
+      csmId = data.csmId;
+      sessionName = data.sessionName;
+      goTo(2);
+      startQRPolling();
+    } catch (err) {
+      errEl.textContent = err.message;
+      btn.disabled = false;
+      btn.innerHTML = 'Continue →';
+    }
+  }
+
+  // ── Step 2: QR polling ──────────────────────────────────────────────────────
+
+  function setQRBox(html) {
+    document.getElementById('qr-box').innerHTML = html;
+  }
+
+  function startQRPolling() {
+    setQRBox('<div class="status-pill pill-loading"><span class="pulse">⏳</span> Connecting to WhatsApp…</div>');
+
+    qrInterval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/onboard/qr/' + sessionName);
+        const data = await res.json();
+
+        if (data.status === 'connected') {
+          clearInterval(qrInterval);
+          setQRBox('<div class="status-pill pill-connected">✅ Connected!</div>');
+          setTimeout(() => { goTo(3); loadGroups(); }, 1000);
+
+        } else if (data.status === 'qr_ready' && data.qr) {
+          setQRBox(`
+            <img src="${data.qr}" alt="Scan with WhatsApp" />
+            <div class="status-pill pill-waiting"><span class="pulse">👀</span> Waiting for scan…</div>
+          `);
+
+        } else {
+          setQRBox('<div class="status-pill pill-loading"><span class="pulse">⏳</span> Preparing QR code…</div>');
+        }
+      } catch (e) {
+        setQRBox('<div class="status-pill pill-error">⚠️ Connection error — retrying…</div>');
+      }
+    }, 3000);
+  }
+
+  // ── Step 3: Groups ──────────────────────────────────────────────────────────
+
+  async function loadGroups() {
+    try {
+      const res = await fetch('/api/onboard/groups/' + sessionName);
+      allGroups = await res.json();
+      renderGroups(allGroups);
+    } catch (e) {
+      document.getElementById('group-list').innerHTML =
+        '<div class="group-empty">Failed to load groups. Please refresh.</div>';
+    }
+  }
+
+  function renderGroups(groups) {
+    const list = document.getElementById('group-list');
+    if (!groups.length) {
+      list.innerHTML = '<div class="group-empty">No groups found. Make sure you\'re in at least one WhatsApp group.</div>';
+      return;
+    }
+    list.innerHTML = groups.map(g => `
+      <label class="group-item">
+        <input type="checkbox" value="${g.group_jid}" data-name="${escHtml(g.group_name)}" onchange="updateCount()" />
+        <span class="group-item-name">${escHtml(g.group_name)}</span>
+      </label>
+    `).join('');
+  }
+
+  function filterGroups() {
+    const q = document.getElementById('group-search').value.toLowerCase();
+    renderGroups(q ? allGroups.filter(g => g.group_name.toLowerCase().includes(q)) : allGroups);
+  }
+
+  function updateCount() {
+    const n = document.querySelectorAll('#group-list input:checked').length;
+    document.getElementById('group-count').textContent = n ? `${n} group${n > 1 ? 's' : ''} selected` : '';
+  }
+
+  async function saveGroups() {
+    const checked = [...document.querySelectorAll('#group-list input:checked')];
+    const errEl = document.getElementById('step3-error');
+    errEl.textContent = '';
+
+    if (!checked.length) {
+      errEl.textContent = 'Please select at least one group to monitor.';
+      return;
+    }
+
+    const groups = checked.map(cb => ({ group_jid: cb.value, group_name: cb.dataset.name }));
+    await fetch('/api/onboard/groups', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ csmId, groups })
+    });
+    goTo(4);
+  }
+
+  // ── Step 4: Role UI ─────────────────────────────────────────────────────────
+
+  function updateRoleUI() {
+    const role = document.querySelector('input[name="role"]:checked')?.value || 'csm';
+    document.getElementById('csm-fields').style.display    = role === 'csm'     ? 'block' : 'none';
+    document.getElementById('manager-fields').style.display = role === 'manager' ? 'block' : 'none';
+  }
+
+  function addReporteeRow(name = '', slackId = '') {
+    const list = document.getElementById('reportees-list');
+    const row = document.createElement('div');
+    row.className = 'reportee-row';
+    row.innerHTML = `
+      <input type="text"  class="rep-name"     placeholder="Team member name"  value="${escHtml(name)}" />
+      <input type="text"  class="rep-slack"    placeholder="Slack ID (U…)"      value="${escHtml(slackId)}" />
+      <button type="button" class="btn-remove-reportee" onclick="this.parentElement.remove()" title="Remove">×</button>
+    `;
+    list.appendChild(row);
+  }
+
+  // ── Step 4: Slack ───────────────────────────────────────────────────────────
+
+  async function completeSetup() {
+    const slackUserId = document.getElementById('slack-id').value.trim();
+    const errEl = document.getElementById('step4-error');
+    errEl.textContent = '';
+
+    if (!slackUserId) {
+      errEl.textContent = 'Please enter your Slack Member ID.';
+      return;
+    }
+
+    const role = document.querySelector('input[name="role"]:checked')?.value || 'csm';
+    let payload = { csmId, slackUserId, role, slaMins: getSelectedSLA() };
+
+    if (role === 'csm') {
+      payload.managerSlackId = document.getElementById('manager-slack-id').value.trim() || null;
+      payload.managerName    = document.getElementById('manager-name').value.trim() || null;
+    } else {
+      // Collect reportees — skip rows where both fields are empty
+      payload.reportees = [...document.querySelectorAll('.reportee-row')].reduce((acc, row) => {
+        const name    = row.querySelector('.rep-name').value.trim();
+        const slackId = row.querySelector('.rep-slack').value.trim();
+        if (name || slackId) acc.push({ name, slack_id: slackId });
+        return acc;
+      }, []);
+    }
+
+    try {
+      const res = await fetch('/api/onboard/complete', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Setup failed');
+    } catch (err) {
+      errEl.textContent = err.message;
+      return;
+    }
+
+    document.getElementById('dashboard-link').href = '/dashboard?csm=' + csmId;
+    goTo(5);
+  }
+
+  // ── SLA picker ──────────────────────────────────────────────────────────────
+
+  function selectSLA(btn) {
+    document.querySelectorAll('.sla-opt').forEach(b => b.classList.remove('sla-selected'));
+    btn.classList.add('sla-selected');
+  }
+
+  function getSelectedSLA() {
+    return parseInt(document.querySelector('.sla-opt.sla-selected')?.dataset.val || '60', 10);
+  }
+
+  // ── Utility ─────────────────────────────────────────────────────────────────
+
+  function escHtml(str) {
+    return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  }
+</script>
+</body>
+</html>
